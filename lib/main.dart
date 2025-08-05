@@ -1,16 +1,11 @@
 import 'package:flutter/material.dart';
-
-// Import for SharedPreferences and InternetConnectionChecker
+import 'package:http/http.dart' as http;
 import 'package:internet_connection_checker/internet_connection_checker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:http/http.dart' as http;
 
-// Core imports
-import 'core/api/api_client.dart'; // <-- Import the new client
+import 'core/api/api_client.dart';
 import 'core/network/network_info.dart';
 import 'core/network/network_info_impl.dart';
-
-// Feature-specific imports
 import 'features/product/data/datasources/product_local_data_source.dart';
 import 'features/product/data/datasources/product_local_data_source_impl.dart';
 import 'features/product/data/datasources/product_remote_data_source.dart';
@@ -22,48 +17,35 @@ import 'features/product/domain/usecases/delete_product.dart';
 import 'features/product/domain/usecases/update_product.dart';
 import 'features/product/domain/usecases/view_all_products.dart';
 import 'features/product/domain/usecases/view_product.dart';
+
+// THIS IS THE FINAL, CORRECT IMPORT PATH
 import 'features/product/presentation/screens/home_screen.dart';
 
 void main() async {
-  // This line IS needed. It ensures that plugin services are
-  // initialized before the app is run.
   WidgetsFlutterBinding.ensureInitialized();
 
-  // ===== DEPENDENCY INJECTION =====
+  // ===== DEPENDENCY INJECTION (RESTORED TO WORKING STATE) =====
 
-  // Core Dependencies
   final sharedPreferences = await SharedPreferences.getInstance();
+  // Correctly instantiating NetworkInfoImpl to match the code in Step 1
   final networkInfo = NetworkInfoImpl(InternetConnectionChecker());
+  final apiClient = ApiClient(client: http.Client());
 
-  // Create the ApiClient first, as it's a dependency for the data source
-  final apiClient =
-      ApiClient(client: http.Client()); // <-- Create the ApiClient
-
-  // Data Layer Dependencies
-  // Now, provide the ApiClient to the remote data source
-  final ProductRemoteDataSource productRemoteDataSource =
-      ProductRemoteDataSourceImpl(apiClient: apiClient); // <-- UPDATE THIS LINE
-
-  final ProductLocalDataSource productLocalDataSource =
+  final productRemoteDataSource =
+      ProductRemoteDataSourceImpl(apiClient: apiClient);
+  final productLocalDataSource =
       ProductLocalDataSourceImpl(sharedPreferences: sharedPreferences);
-
-  final ProductRepository productRepository = ProductRepositoryImpl(
+  final productRepository = ProductRepositoryImpl(
     remoteDataSource: productRemoteDataSource,
     localDataSource: productLocalDataSource,
     networkInfo: networkInfo,
   );
 
-  // Domain Layer (Use Cases) - These remain unchanged
-  final ViewAllProductsUseCase viewAllProductsUseCase =
-      ViewAllProductsUseCase(productRepository);
-  final ViewProductUseCase viewProductUseCase =
-      ViewProductUseCase(productRepository);
-  final CreateProductUseCase createProductUseCase =
-      CreateProductUseCase(productRepository);
-  final UpdateProductUseCase updateProductUseCase =
-      UpdateProductUseCase(productRepository);
-  final DeleteProductUseCase deleteProductUseCase =
-      DeleteProductUseCase(productRepository);
+  final viewAllProductsUseCase = ViewAllProductsUseCase(productRepository);
+  final viewProductUseCase = ViewProductUseCase(productRepository);
+  final createProductUseCase = CreateProductUseCase(productRepository);
+  final updateProductUseCase = UpdateProductUseCase(productRepository);
+  final deleteProductUseCase = DeleteProductUseCase(productRepository);
 
   runApp(
     MyApp(
@@ -103,6 +85,7 @@ class MyApp extends StatelessWidget {
       ),
       debugShowCheckedModeBanner: false,
       home: HomeScreen(
+        // This will now be found correctly
         viewAllProductsUseCase: viewAllProductsUseCase,
         viewProductUseCase: viewProductUseCase,
         createProductUseCase: createProductUseCase,

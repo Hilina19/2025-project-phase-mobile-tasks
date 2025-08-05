@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/usecases/view_all_products.dart';
-import '../widgets/product_card.dart'; // <-- IMPORT THE REUSABLE WIDGET
+// THIS IS THE CORRECTED IMPORT PATH
+import 'widgets/product_card.dart';
 
 class SearchScreen extends StatefulWidget {
   final ViewAllProductsUseCase viewAllProductsUseCase;
@@ -12,12 +13,46 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
-  RangeValues _currentRangeValues = const RangeValues(100, 500);
+  final TextEditingController _searchController = TextEditingController();
+  List<Product> _allProducts = [];
+  List<Product> _displayedProducts = [];
+
+  @override
+  void initState() {
+    super.initState();
+    // Load all products once when the screen is first opened
+    widget.viewAllProductsUseCase.call().then((products) {
+      setState(() {
+        _allProducts = products;
+        _displayedProducts = products; // Initially, display all products
+      });
+    });
+
+    // Add a listener to the search controller to filter as the user types
+    _searchController.addListener(_filterProducts);
+  }
+
+  void _filterProducts() {
+    final query = _searchController.text.toLowerCase();
+    setState(() {
+      // If the query is empty, show all products. Otherwise, filter by name.
+      _displayedProducts = _allProducts.where((product) {
+        return product.name.toLowerCase().contains(query);
+      }).toList();
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.removeListener(_filterProducts);
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: Colors.white, // Match the design's background
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24.0),
@@ -27,35 +62,17 @@ class _SearchScreenState extends State<SearchScreen> {
               _buildHeader(context),
               const SizedBox(height: 24),
               _buildSearchBar(),
-              const SizedBox(height: 16),
-              Expanded(
-                child: FutureBuilder<List<Product>>(
-                  future: widget.viewAllProductsUseCase
-                      .call(), // Shows all products for now
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator());
-                    } else if (snapshot.hasError) {
-                      // Simple error handling for search screen
-                      return const Center(
-                          child: Text('Could not load products.'));
-                    } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                      return const Center(child: Text('No products found.'));
-                    }
-                    final products = snapshot.data!;
-                    return ListView.builder(
-                      itemCount: products.length > 2 ? 2 : products.length,
-                      // USE THE REUSABLE WIDGET
-                      itemBuilder: (ctx, i) =>
-                          ProductCard(product: products[i]),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
-              _buildFilters(),
               const SizedBox(height: 24),
-              _buildApplyButton(),
+              // Display search results
+              Expanded(
+                child: _displayedProducts.isEmpty
+                    ? const Center(child: Text('No products found.'))
+                    : ListView.builder(
+                        itemCount: _displayedProducts.length,
+                        itemBuilder: (ctx, i) =>
+                            ProductCard(product: _displayedProducts[i]),
+                      ),
+              ),
             ],
           ),
         ),
@@ -63,98 +80,74 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  // All the private _build... widgets can remain here as they are unique to this screen.
+  // Header widget
   Widget _buildHeader(BuildContext context) {
     return Row(
       children: [
-        IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => Navigator.of(context).pop()),
+        GestureDetector(
+          onTap: () => Navigator.of(context).pop(),
+          child: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.grey[300]!),
+            ),
+            child: const Icon(Icons.arrow_back, color: Colors.black),
+          ),
+        ),
         const SizedBox(width: 16),
         const Text('Search Product',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Colors.black)),
       ],
     );
   }
 
+  // Search bar widget
   Widget _buildSearchBar() {
     return Row(
       children: [
         Expanded(
           child: TextField(
+            controller: _searchController,
             decoration: InputDecoration(
-              hintText: 'Leather',
+              hintText: 'Search for products...',
+              prefixIcon: const Icon(Icons.search),
               filled: true,
-              fillColor: Colors.white,
+              fillColor: Colors.grey[100],
               border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey[300]!)),
+                  borderSide: BorderSide.none),
               enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey[300]!)),
-              suffixIcon: const Icon(Icons.arrow_forward, color: Colors.indigo),
+                  borderSide: BorderSide.none),
+              focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none),
             ),
           ),
         ),
         const SizedBox(width: 16),
-        Container(
-          decoration: BoxDecoration(
-              color: Colors.indigo, borderRadius: BorderRadius.circular(12)),
-          child: IconButton(
-              icon: const Icon(Icons.filter_list, color: Colors.white),
-              onPressed: () {}),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildFilters() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('Category', style: TextStyle(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 8),
-        TextField(
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: Colors.white,
-            border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none),
+        // Filter button
+        GestureDetector(
+          onTap: () {
+            // In a real app, this would open a filter dialog or screen
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                  content: Text('Filter functionality coming soon!')),
+            );
+          },
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+                color: const Color(0xFF4A55A7), // Indigo color
+                borderRadius: BorderRadius.circular(12)),
+            child: const Icon(Icons.filter_list, color: Colors.white),
           ),
         ),
-        const SizedBox(height: 16),
-        const Text('Price', style: TextStyle(fontWeight: FontWeight.w600)),
-        RangeSlider(
-          values: _currentRangeValues,
-          min: 0,
-          max: 1000,
-          divisions: 10,
-          activeColor: Colors.indigo,
-          labels: RangeLabels(_currentRangeValues.start.round().toString(),
-              _currentRangeValues.end.round().toString()),
-          onChanged: (RangeValues values) =>
-              setState(() => _currentRangeValues = values),
-        ),
       ],
-    );
-  }
-
-  Widget _buildApplyButton() {
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton(
-        onPressed: () {},
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.indigo,
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-        child: const Text('APPLY', style: TextStyle(color: Colors.white)),
-      ),
     );
   }
 }
-
-// THE OLD _ProductCard CLASS IS DELETED FROM THIS FILE

@@ -1,6 +1,8 @@
+import 'package:equatable/equatable.dart'; // <-- IMPORT EQUATABLE
 import '../../domain/entities/product.dart';
 
-class ProductModel extends Product {
+// The class now extends Equatable
+class ProductModel extends Product with EquatableMixin {
   ProductModel({
     required String id,
     required String name,
@@ -17,7 +19,8 @@ class ProductModel extends Product {
 
   factory ProductModel.fromJson(Map<String, dynamic> json) {
     return ProductModel(
-      id: json['id'],
+      // Ensure ID is always a string
+      id: json['id'].toString(),
       name: json['name'],
       description: json['description'],
       price: (json['price'] as num).toDouble(),
@@ -25,7 +28,6 @@ class ProductModel extends Product {
     );
   }
 
-  // ADD THIS FACTORY CONSTRUCTOR
   factory ProductModel.fromEntity(Product entity) {
     return ProductModel(
       id: entity.id,
@@ -35,7 +37,6 @@ class ProductModel extends Product {
       imageUrl: entity.imageUrl,
     );
   }
-  // ===============================
 
   Map<String, dynamic> toJson() {
     return {
@@ -46,4 +47,9 @@ class ProductModel extends Product {
       'imageUrl': imageUrl,
     };
   }
+
+  // This is the magic from Equatable. It tells Dart to compare
+  // ProductModel objects based on these properties.
+  @override
+  List<Object?> get props => [id, name, description, price, imageUrl];
 }

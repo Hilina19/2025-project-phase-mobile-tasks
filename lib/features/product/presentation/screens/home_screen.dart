@@ -8,7 +8,8 @@ import '../../domain/usecases/delete_product.dart';
 import '../../domain/usecases/update_product.dart';
 import '../../domain/usecases/view_all_products.dart';
 import '../../domain/usecases/view_product.dart';
-import '../widgets/product_card.dart'; // <-- IMPORT THE REUSABLE WIDGET
+// THIS IS THE CORRECTED IMPORT PATH
+import 'widgets/product_card.dart';
 import 'product_detail_screen.dart';
 import 'product_form_screen.dart';
 import 'search_screen.dart';
@@ -62,22 +63,27 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+          padding: const EdgeInsets.symmetric(horizontal: 24.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const SizedBox(height: 16),
               _CustomAppBar(
-                  onSearchTap: () => _navigateAndRefresh(
+                  onNotificationTap: () => _navigateAndRefresh(
                       context,
                       SearchScreen(
                           viewAllProductsUseCase:
                               widget.viewAllProductsUseCase))),
-              const SizedBox(height: 24),
+              const SizedBox(height: 32),
               const Text('Available Products',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 16),
+                  style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black)),
+              const SizedBox(height: 20),
               Expanded(
                 child: FutureBuilder<List<Product>>(
                   future: _productsFuture,
@@ -85,7 +91,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return const Center(child: CircularProgressIndicator());
                     } else if (snapshot.hasError) {
-                      // IMPROVED ERROR HANDLING
                       String message = 'An unknown error occurred.';
                       if (snapshot.error is CacheException) {
                         message =
@@ -104,7 +109,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       itemCount: products.length,
                       itemBuilder: (ctx, i) {
                         final product = products[i];
-                        // USE THE REUSABLE WIDGET
                         return ProductCard(
                           product: product,
                           onTap: () => _navigateAndRefresh(
@@ -134,54 +138,53 @@ class _HomeScreenState extends State<HomeScreen> {
             updateProductUseCase: widget.updateProductUseCase,
           ),
         ),
-        backgroundColor: Colors.indigo,
-        child: const Icon(Icons.add, color: Colors.white),
+        backgroundColor: const Color(0xFF4A55A7),
+        shape: const CircleBorder(),
+        child: const Icon(Icons.add, color: Colors.white, size: 28),
       ),
     );
   }
 }
 
-// _CustomAppBar can remain here as it's only used in this screen.
 class _CustomAppBar extends StatelessWidget {
-  final VoidCallback onSearchTap;
-  const _CustomAppBar({required this.onSearchTap});
+  final VoidCallback onNotificationTap;
+  const _CustomAppBar({required this.onNotificationTap});
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 16.0),
-      child: Row(
-        children: [
-          Container(
-            width: 50,
-            height: 50,
+    return Row(
+      children: [
+        const CircleAvatar(
+          radius: 25,
+          backgroundColor: Color(0xFFE8E8E8),
+        ),
+        const SizedBox(width: 12),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(DateFormat('MMMM d, yyyy').format(DateTime.now()),
+                style: TextStyle(color: Colors.grey[600], fontSize: 14)),
+            const Text('Hello, Yohannes',
+                style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black)),
+          ],
+        ),
+        const Spacer(),
+        GestureDetector(
+          onTap: onNotificationTap,
+          child: Container(
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-                color: Colors.grey[300],
-                borderRadius: BorderRadius.circular(12)),
-          ),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(DateFormat('MMMM d, yyyy').format(DateTime.now()),
-                  style: TextStyle(color: Colors.grey[600], fontSize: 12)),
-              const Text('Hello, Yohannes',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            ],
-          ),
-          const Spacer(),
-          IconButton(
-            onPressed: onSearchTap,
-            icon: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.grey[300]!)),
-              child: const Icon(Icons.search, color: Colors.black),
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.grey[300]!),
             ),
+            child: const Icon(Icons.notifications_none_outlined,
+                color: Colors.black, size: 24),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
