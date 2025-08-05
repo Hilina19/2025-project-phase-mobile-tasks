@@ -1,34 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/di/injection_container.dart'; // <-- IMPORT THE SERVICE LOCATOR
 import '../../../../core/error/exceptions.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/usecases/create_product.dart';
 import '../../domain/usecases/delete_product.dart';
 import '../../domain/usecases/update_product.dart';
 import '../../domain/usecases/view_all_products.dart';
-import '../../domain/usecases/view_product.dart';
-// THIS IS THE CORRECTED IMPORT PATH
 import 'widgets/product_card.dart';
 import 'product_detail_screen.dart';
 import 'product_form_screen.dart';
 import 'search_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  final ViewAllProductsUseCase viewAllProductsUseCase;
-  final ViewProductUseCase viewProductUseCase;
-  final CreateProductUseCase createProductUseCase;
-  final UpdateProductUseCase updateProductUseCase;
-  final DeleteProductUseCase deleteProductUseCase;
-
-  const HomeScreen({
-    super.key,
-    required this.viewAllProductsUseCase,
-    required this.viewProductUseCase,
-    required this.createProductUseCase,
-    required this.updateProductUseCase,
-    required this.deleteProductUseCase,
-  });
+  // The constructor is now empty and const!
+  const HomeScreen({super.key});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -45,7 +32,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _fetchProducts() {
     setState(() {
-      _productsFuture = widget.viewAllProductsUseCase.call();
+      // Fetch the use case from the service locator and call it
+      _productsFuture = sl<ViewAllProductsUseCase>().call();
     });
   }
 
@@ -72,11 +60,14 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               const SizedBox(height: 16),
               _CustomAppBar(
-                  onNotificationTap: () => _navigateAndRefresh(
-                      context,
-                      SearchScreen(
-                          viewAllProductsUseCase:
-                              widget.viewAllProductsUseCase))),
+                onNotificationTap: () => _navigateAndRefresh(
+                  context,
+                  // The SearchScreen will also need to be refactored to use sl()
+                  // but for now, this shows how to pass dependencies if needed.
+                  // A better approach is to have SearchScreen fetch its own dependencies.
+                  SearchScreen(viewAllProductsUseCase: sl()),
+                ),
+              ),
               const SizedBox(height: 32),
               const Text('Available Products',
                   style: TextStyle(
@@ -113,12 +104,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           product: product,
                           onTap: () => _navigateAndRefresh(
                             context,
-                            ProductDetailScreen(
-                              product: product,
-                              updateProductUseCase: widget.updateProductUseCase,
-                              deleteProductUseCase: widget.deleteProductUseCase,
-                              createProductUseCase: widget.createProductUseCase,
-                            ),
+                            // The detail screen gets the specific product passed to it.
+                            // The use cases it needs will be fetched from sl() within that screen's code.
+                            ProductDetailScreen(product: product),
                           ),
                         );
                       },
@@ -133,10 +121,8 @@ class _HomeScreenState extends State<HomeScreen> {
       floatingActionButton: FloatingActionButton(
         onPressed: () => _navigateAndRefresh(
           context,
-          ProductFormScreen(
-            createProductUseCase: widget.createProductUseCase,
-            updateProductUseCase: widget.updateProductUseCase,
-          ),
+          // The form screen will also fetch its use cases from sl()
+          ProductFormScreen(),
         ),
         backgroundColor: const Color(0xFF4A55A7),
         shape: const CircleBorder(),
@@ -146,10 +132,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+// _CustomAppBar remains the same as it has no dependencies
 class _CustomAppBar extends StatelessWidget {
   final VoidCallback onNotificationTap;
   const _CustomAppBar({required this.onNotificationTap});
-
+  // ... (rest of the _CustomAppBar code is unchanged)
   @override
   Widget build(BuildContext context) {
     return Row(

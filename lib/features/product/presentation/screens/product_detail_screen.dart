@@ -1,24 +1,17 @@
 import 'package:flutter/material.dart';
+import '../../../../core/di/injection_container.dart'; // IMPORT THE SERVICE LOCATOR
 import '../../domain/entities/product.dart';
-import '../../domain/usecases/create_product.dart';
 import '../../domain/usecases/delete_product.dart';
 import '../../domain/usecases/update_product.dart';
 import 'product_form_screen.dart';
 
-// (The code for the ProductDetailScreen widget is exactly the same, only imports change)
-// ... paste your original ProductDetailScreen widget code here ...
 class ProductDetailScreen extends StatefulWidget {
   final Product product;
-  final UpdateProductUseCase updateProductUseCase;
-  final DeleteProductUseCase deleteProductUseCase;
-  final CreateProductUseCase createProductUseCase;
 
+  // The constructor now ONLY requires the product.
   const ProductDetailScreen({
     super.key,
     required this.product,
-    required this.updateProductUseCase,
-    required this.deleteProductUseCase,
-    required this.createProductUseCase,
   });
 
   @override
@@ -27,6 +20,54 @@ class ProductDetailScreen extends StatefulWidget {
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   int _selectedSize = 41;
+
+  // A helper function to show the delete confirmation dialog
+  Future<void> _showDeleteConfirmation(BuildContext context) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirm Deletion'),
+        content:
+            Text('Are you sure you want to delete "${widget.product.name}"?'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Delete', style: TextStyle(color: Colors.red))),
+        ],
+      ),
+    );
+
+    if (confirm == true && mounted) {
+      try {
+        // Fetch the DeleteProductUseCase from the service locator and call it
+        await sl<DeleteProductUseCase>().call(params: widget.product.id);
+        Navigator.of(context).pop(true); // Pop with 'true' to signal a refresh
+      } catch (e) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to delete product')),
+        );
+      }
+    }
+  }
+
+  // A helper function to navigate to the update screen
+  Future<void> _navigateToUpdateScreen(BuildContext context) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ProductFormScreen(
+          existingProduct: widget.product,
+        ),
+      ),
+    );
+    if (result == true && mounted) {
+      // If the update was successful, pop this screen too to force a refresh on home.
+      Navigator.of(context).pop(true);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -84,6 +125,40 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
+  Widget _buildActionButtons(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton(
+            onPressed: () => _showDeleteConfirmation(context), // Use the helper
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              side: const BorderSide(color: Colors.red),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
+            ),
+            child: const Text('DELETE', style: TextStyle(color: Colors.red)),
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: ElevatedButton(
+            onPressed: () => _navigateToUpdateScreen(context), // Use the helper
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF4A55A7),
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
+            ),
+            child: const Text('UPDATE', style: TextStyle(color: Colors.white)),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // The rest of the build methods (_buildImageHeader, _buildSizeSelector) are unchanged.
+  // Paste them here.
   Widget _buildImageHeader(BuildContext context) {
     return Stack(
       children: [
@@ -98,7 +173,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           top: 40,
           left: 16,
           child: CircleAvatar(
-            backgroundColor: Colors.white,
+            backgroundColor: Colors.white.withOpacity(0.8),
             child: IconButton(
               icon: const Icon(Icons.arrow_back, color: Colors.black),
               onPressed: () => Navigator.of(context).pop(),
@@ -125,7 +200,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             child: Container(
               width: 50,
               decoration: BoxDecoration(
-                color: isSelected ? Colors.indigo : Colors.white,
+                color: isSelected ? const Color(0xFF4A55A7) : Colors.white,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Colors.grey[300]!),
               ),
@@ -138,75 +213,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           );
         },
       ),
-    );
-  }
-
-  Widget _buildActionButtons(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: OutlinedButton(
-            onPressed: () async {
-              final confirm = await showDialog<bool>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text('Confirm Deletion'),
-                  content: Text(
-                      'Are you sure you want to delete "${widget.product.name}"?'),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.of(context).pop(false),
-                        child: const Text('Cancel')),
-                    TextButton(
-                        onPressed: () => Navigator.of(context).pop(true),
-                        child: const Text('Delete')),
-                  ],
-                ),
-              );
-
-              if (confirm == true && mounted) {
-                await widget.deleteProductUseCase
-                    .call(params: widget.product.id);
-                Navigator.of(context).pop(true);
-              }
-            },
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              side: const BorderSide(color: Colors.red),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-            ),
-            child: const Text('DELETE', style: TextStyle(color: Colors.red)),
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: ElevatedButton(
-            onPressed: () async {
-              final result = await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ProductFormScreen(
-                    createProductUseCase: widget.createProductUseCase,
-                    updateProductUseCase: widget.updateProductUseCase,
-                    existingProduct: widget.product,
-                  ),
-                ),
-              );
-              if (result == true && mounted) {
-                Navigator.of(context).pop(true);
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.indigo,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-            ),
-            child: const Text('UPDATE', style: TextStyle(color: Colors.white)),
-          ),
-        ),
-      ],
     );
   }
 }
