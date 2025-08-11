@@ -4,7 +4,7 @@ import '../cubit/auth_cubit.dart';
 import 'signup_page.dart';
 
 class SignInPage extends StatefulWidget {
-  const SignInPage({Key? key}) : super(key: key);
+  const SignInPage({super.key});
 
   @override
   _SignInPageState createState() => _SignInPageState();

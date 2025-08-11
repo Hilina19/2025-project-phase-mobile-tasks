@@ -12,7 +12,7 @@ abstract class ChatRemoteDataSource {
 
 class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
   final http.Client client;
-  // THE FIX: Point to the new, working V2 API.
+  // THE FINAL FIX: Point the Chat feature to the working V3 API.
   final String baseUrl =
       "https://g5-flutter-learning-path-be-tvum.onrender.com/api/v3";
 
@@ -29,12 +29,10 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
 
   @override
   Future<List<ChatModel>> getChatList() async {
-    // THE FIX: Use the V2 chats endpoint.
     final response = await client.get(
       Uri.parse('$baseUrl/chats'),
       headers: await _getHeaders(),
     );
-
     if (response.statusCode == 200) {
       final Map<String, dynamic> responseBody = json.decode(response.body);
       final List<dynamic> jsonList = responseBody['data'];
@@ -46,12 +44,10 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
 
   @override
   Future<List<MessageModel>> getMessages(String chatId) async {
-    // THE FIX: Use the V2 messages endpoint.
     final response = await client.get(
       Uri.parse('$baseUrl/chats/$chatId/messages'),
       headers: await _getHeaders(),
     );
-
     if (response.statusCode == 200) {
       final Map<String, dynamic> responseBody = json.decode(response.body);
       final List<dynamic> jsonList = responseBody['data'];
